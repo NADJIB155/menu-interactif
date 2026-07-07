@@ -12,12 +12,9 @@
 //      (fix #7 — the original only console.error'd failures).
 
 import { useMemo, useState } from "react";
-import {
-  Coffee, ShoppingCart, Rocket, Minus, Plus, Trash2, ArrowLeft,
-  CheckCircle2, X, Store,
-} from "lucide-react";
-import { CATEGORIES, PRODUCTS } from "@/lib/products";
+import { Coffee, ShoppingCart, Rocket, Minus, Plus, Trash2, ArrowLeft, CheckCircle2, X, Store, Loader2 } from "lucide-react";
 import type { Product, ProductCategory } from "@/lib/types";
+import { useMenu } from "./use-menu";
 import { formatDZD } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -41,10 +38,11 @@ export default function ClientMenu({
   const [showSuccess, setShowSuccess] = useState(false);
   const cart = useCart();
   const { toast } = useToast();
+  const { categories, products, isLoading } = useMenu();
 
   const filteredProducts = useMemo(
-    () => PRODUCTS.filter((p) => p.category === activeCategory),
-    [activeCategory],
+    () => products.filter((p) => p.category === activeCategory),
+    [activeCategory, products],
   );
 
   const handleOrder = async () => {
@@ -118,30 +116,38 @@ export default function ClientMenu({
 
       {/* Category Navigation */}
       <div className="px-4 py-4">
-        <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
-          {CATEGORIES.map((cat) => {
-            const count = PRODUCTS.filter((p) => p.category === cat.key).length;
-            return (
-              <button
-                key={cat.key}
-                onClick={() => setActiveCategory(cat.key)}
-                className={`px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 ${
-                  activeCategory === cat.key
-                    ? "bg-orange-500 text-white shadow-md shadow-orange-500/25"
-                    : "bg-white text-stone-600 hover:bg-orange-50 border border-stone-200"
-                }`}
-              >
-                <span aria-hidden>{cat.emoji}</span>
-                {cat.label}
-                <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-                  activeCategory === cat.key ? "bg-white/25" : "bg-stone-100 text-stone-400"
-                }`}>
-                  {count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        {isLoading ? (
+          <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="w-24 h-10 bg-stone-200 rounded-full animate-pulse flex-shrink-0" />
+            ))}
+          </div>
+        ) : (
+          <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+            {categories.map((cat) => {
+              const count = products.filter((p) => p.category === cat.key).length;
+              return (
+                <button
+                  key={cat.key}
+                  onClick={() => setActiveCategory(cat.key as ProductCategory)}
+                  className={`px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 ${
+                    activeCategory === cat.key
+                      ? "bg-orange-500 text-white shadow-md shadow-orange-500/25"
+                      : "bg-white text-stone-600 hover:bg-orange-50 border border-stone-200"
+                  }`}
+                >
+                  <span aria-hidden>{cat.emoji}</span>
+                  {cat.label}
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
+                    activeCategory === cat.key ? "bg-white/25" : "bg-stone-100 text-stone-400"
+                  }`}>
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Success banner */}
@@ -158,8 +164,33 @@ export default function ClientMenu({
 
       {/* Product Cards */}
       <div className="px-4 space-y-3">
-        {filteredProducts.map((product) => {
-          const qty = cart.getItemQty(product.id);
+        {isLoading ? (
+          Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="bg-white rounded-2xl h-28 flex overflow-hidden shadow-sm border border-stone-100 animate-pulse">
+              <div className="w-28 h-28 bg-stone-200" />
+              <div className="flex-1 p-3 flex flex-col justify-between">
+                <div>
+                  <div className="h-4 bg-stone-200 rounded w-3/4 mb-2" />
+                  <div className="h-3 bg-stone-200 rounded w-full mb-1" />
+                  <div className="h-3 bg-stone-200 rounded w-5/6" />
+                </div>
+                <div className="flex justify-between items-end">
+                  <div className="h-5 bg-stone-200 rounded w-16" />
+                  <div className="w-9 h-9 bg-stone-200 rounded-full" />
+                </div>
+              </div>
+            </div>
+          ))
+        ) : filteredProducts.length === 0 ? (
+          <div className="text-center py-12 px-4">
+            <div className="w-16 h-16 bg-stone-100 rounded-full flex items-center justify-center mx-auto mb-3">
+              <Coffee className="w-8 h-8 text-stone-300" />
+            </div>
+            <p className="text-stone-500 font-medium text-sm">Aucun produit dans cette catégorie.</p>
+          </div>
+        ) : (
+          filteredProducts.map((product) => {
+            const qty = cart.getItemQty(product.id);
           return (
             <div
               key={product.id}
@@ -221,7 +252,7 @@ export default function ClientMenu({
               </div>
             </div>
           );
-        })}
+        }))}
       </div>
 
       {/* Sticky cart bar */}
@@ -279,7 +310,7 @@ export default function ClientMenu({
           onClear={cart.clearCart}
           onSubmit={handleOrder}
           isSubmitting={isSubmitting}
-          findProductById={(id) => PRODUCTS.find((p) => p.id === id)}
+          findProductById={(id) => products.find((p) => p.id === id)}
         />
       )}
     </div>

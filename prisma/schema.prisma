@@ -21,3 +21,28 @@ model Order {
   @@index([status])
   @@index([createdAt])
 }
+
+model Category {
+  id        String    @id @default(cuid())
+  key       String    @unique // e.g. "patisseries"
+  label     String
+  emoji     String
+  blurb     String
+  sortOrder Int       @default(0)
+  products  Product[]
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  description String
+  price       Int      // in cents
+  image       String   // URL or relative path
+  isActive    Boolean  @default(true)
+  
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id])
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

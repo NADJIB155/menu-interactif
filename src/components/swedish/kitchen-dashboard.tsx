@@ -25,6 +25,7 @@ import {
 import type { Order, OrderStatus } from "@/lib/types";
 import { useStaffAuth, authedFetch } from "./use-staff-auth";
 import { useActiveOrders, useOrderHistory } from "./use-orders";
+import { MenuManagerTab } from "./menu-manager-tab";
 
 const NEXT_STATUS: Record<OrderStatus, OrderStatus | null> = {
   new: "prep",
@@ -146,7 +147,7 @@ function PinGate({
 
 // — Main kitchen app —
 function KitchenApp({ onExit, auth }: { onExit: () => void; auth: ReturnType<typeof useStaffAuth> }) {
-  const [tab, setTab] = useState<"active" | "history" | "settings">("active");
+  const [tab, setTab] = useState<"active" | "history" | "menu" | "settings">("active");
   const [currentTime, setCurrentTime] = useState(() => new Date());
   const { soundEnabled, setSoundEnabled, playAlert } = useOrderAlert();
   const { orders, loading, error } = useActiveOrders(true);
@@ -282,6 +283,8 @@ function KitchenApp({ onExit, auth }: { onExit: () => void; auth: ReturnType<typ
           />
         )}
 
+        {tab === "menu" && <MenuManagerTab />}
+
         {tab === "settings" && (
           <SettingsTab
             soundEnabled={soundEnabled}
@@ -296,6 +299,7 @@ function KitchenApp({ onExit, auth }: { onExit: () => void; auth: ReturnType<typ
         <div className="flex items-center justify-around max-w-md mx-auto">
           <NavBtn icon={Receipt} label="Active" active={tab === "active"} onClick={() => setTab("active")} />
           <NavBtn icon={History} label="History" active={tab === "history"} onClick={() => setTab("history")} />
+          <NavBtn icon={UtensilsCrossed} label="Menu" active={tab === "menu"} onClick={() => setTab("menu")} />
           <NavBtn icon={Settings} label="Settings" active={tab === "settings"} onClick={() => setTab("settings")} />
         </div>
       </nav>
